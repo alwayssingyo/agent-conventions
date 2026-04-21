@@ -1,0 +1,49 @@
+---
+title: Do Not Create Screen-local Custom Hooks for Pure Logic
+impact: HIGH
+impactDescription: React 전용 추상화를 실제 lifecycle/context 결합이 있는 경우에만 사용하게 함
+tags: ownership, hooks, helpers, widget
+---
+
+## Do Not Create Screen-local Custom Hooks for Pure Logic
+
+**Impact: HIGH (React 전용 추상화를 실제 lifecycle/context 결합이 있는 경우에만 사용하게 함)**
+
+화면 하나에 종속된 계산, 정규화, payload 조립은 custom hook으로 포장하지 말고 먼저 일반 `.ts` support module에 둡니다.   
+route entry 화면이라면 기본 추출 위치는 같은 계층의 `page.ts`이고, screen-owned pure function은 named export를 직접 import해 사용합니다.   
+screen-local custom hook은 lifecycle, context, 다른 hook 호출 순서 같은 React orchestration을 실제로 캡슐화할 때만 허용합니다.   
+단순 계산을 hook처럼 보이게 만드는 추상화는 피합니다.
+
+**Incorrect (로컬 계산을 습관적으로 hook으로 포장):**
+
+```ts
+export const useMediaUploadPayload = (files: UploadFile[]) => {
+  return files.map((file) => ({ uid: file.uid }));
+};
+```
+
+**Incorrect (로컬 support module도 불필요한 `page.*` namespace로 감쌈):**
+
+```ts
+export const page = {
+	buildMediaUploadPayload(files: UploadFile[]) {
+		return files.map((file) => ({ uid: file.uid }));
+	},
+};
+```
+
+**Correct (순수 계산은 sibling `page.ts`의 named export로 유지):**
+
+```ts
+export const buildMediaUploadPayload = (files: UploadFile[]) => {
+  return files.map((file) => ({ uid: file.uid }));
+};
+```
+
+**Correct (sibling `page.ts`도 named export를 직접 가져옴):**
+
+```tsx
+import { buildMediaUploadPayload } from "./page";
+
+const request = buildMediaUploadPayload(files);
+```

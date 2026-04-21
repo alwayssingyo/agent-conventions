@@ -1,0 +1,41 @@
+---
+title: Use Owner-named Route Support Modules Instead of Generic Helper Files
+impact: MEDIUM-HIGH
+impactDescription: keeps route files from accumulating normalization and mapping logic before boundaries blur
+tags: helpers, route-local, typescript
+---
+
+## Use Owner-named Route Support Modules Instead of Generic Helper Files
+
+**Impact: MEDIUM-HIGH (keeps route files from accumulating normalization and mapping logic before boundaries blur)**
+
+라우트 전용 순수 support code가 entry file을 흐리기 시작하면 첫 추출 대상은 같은 계층 owner-named module입니다. 예를 들어 `settings.index.tsx`라면 `settings.ts`로 옮기고 named export를 직접 import합니다.   
+`helper.ts`, `helpers.ts`, `utils.ts`, `common.ts` 같은 generic 파일명은 만들지 않고, 화면 하나에서만 쓰는 custom hook으로 우회해 숨기지도 않습니다.
+
+**Incorrect (generic helper 파일명으로 support code를 분산):**
+
+```txt
+(settings)/
+  helpers.ts
+  settings.index.tsx
+```
+
+```ts
+// helpers.ts
+export const normalizeSettingsSearch = (value: string | undefined) => {
+	return value?.trim().toLowerCase() ?? "";
+};
+```
+
+**Correct (owner-named sibling module에 named export로 유지):**
+
+```ts
+// settings.ts
+export const normalizeSettingsSearch = (value: string | undefined) => {
+	return value?.trim().toLowerCase() ?? "";
+};
+
+export const buildSettingsRedirect = (tab: string) => {
+	return {to: "/app/settings/general", search: {tab}};
+};
+```
